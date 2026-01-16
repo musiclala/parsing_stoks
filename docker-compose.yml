@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  bot:
+    build: .
+    container_name: parsing_stocks_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      # Монтируем директорию с данными для сохранения БД
+      - ./data:/app/data
+      # Монтируем .env файл (опционально, если нужно редактировать без пересборки)
+      - ./.env:/app/.env:ro
+    ports:
+      # Порт для Flask WebView сервера
+      - "${WEBVIEW_PORT:-5005}:5005"
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - parsing_stocks_network
+
+networks:
+  parsing_stocks_network:
+    driver: bridge

@@ -1,7 +1,9 @@
 import time
 import requests
-from datetime import datetime, timedelta
-from get_store_ids import get_store_ids
+from typing import Optional
+from ea.get_store_ids import get_store_ids
+from utils.delivery_calculator import calculate_delivery_time
+from utils.delivery_formatter import format_delivery_date
 
 class EuroAutoAPI:
     def __init__(self, login: str, password: str):
@@ -35,6 +37,13 @@ class EuroAutoAPI:
         response = requests.get(url, headers=self._headers(), params={"code": code})
         response.raise_for_status()
         return response.json().get("data", [])
+
+    def get_all_stores(self):
+        """Получает список всех складов."""
+        url = f"{self.base_url}/stores"
+        response = requests.get(url, headers=self._headers())
+        response.raise_for_status()
+        return response.json().get('data', {}).get("stores", [])
 
     def get_offers(self, manufacturer_id: str, article: str, input_article: str = None, brand_name: str = "") -> dict:
         url = f"{self.base_url}/offers/products/manufacturers/{manufacturer_id}/new"
@@ -79,7 +88,7 @@ class EuroAutoAPI:
                     else:
                         priority = 2
 
-                    eta = self._get_eta(priority)
+                    eta = calculate_delivery_time(priority)
 
                     results.append({
                         "supplier": "ea",
@@ -94,7 +103,7 @@ class EuroAutoAPI:
                         "store_address": store.get("address"),
                         "comment": product.get("comment"),
                         "image": image,
-                        "delivery": str(eta),
+                        "delivery": format_delivery_date(eta),
                         "offer_id": offer["id"],
                         "priority": priority
                     })
@@ -118,7 +127,6 @@ class EuroAutoAPI:
             "limit": 101
         })
         response_2.raise_for_status()
-        print(response_2.json())
         offers_awaiting_all = parse(response_2.json())
 
 
@@ -143,12 +151,22 @@ class EuroAutoAPI:
             if (o["article"], o["store_name"], o["price"]) not in in_stock_keys
         ]
 
+        # Фильтруем "в наличии" - только Архангельск
+        offers_in_stock_filtered = [
+            o for o in offers_in_stock 
+            if o.get("store_name") and ("архангельск" in o["store_name"].lower() or "арх" in o["store_name"].lower())
+        ]
+        
+        # Остальные позиции из "в наличии" переносим в "под заказ"
+        offers_in_stock_not_arkhangelsk = [
+            o for o in offers_in_stock 
+            if not (o.get("store_name") and ("архангельск" in o["store_name"].lower() or "арх" in o["store_name"].lower()))
+        ]
+        offers_awaiting.extend(offers_in_stock_not_arkhangelsk)
+
         # Дедупликация и сортировка
-        # deduped_in_stock = self._sort_offers(self._deduplicate(offers_in_stock), input_article)
-        # deduped_awaiting = self._sort_offers(self._deduplicate(offers_awaiting), input_article)
-        deduped_in_stock = self._sort_offers(offers_in_stock, input_article)
+        deduped_in_stock = self._sort_offers(offers_in_stock_filtered, input_article)
         deduped_awaiting = self._sort_offers(offers_awaiting, input_article)
-        print(len(deduped_in_stock), len(deduped_awaiting))
 
         return {
             "query": f"{input_article} {brand_name}".strip(),
@@ -185,40 +203,3 @@ class EuroAutoAPI:
             return (is_requested_article, o["priority"], o["price"])
 
         return sorted(offers, key=sort_key)
-
-    def _get_eta(self, priority: int) -> datetime:
-        now = datetime.now()
-        weekday = now.weekday()
-        hour = now.hour
-        work_hours = {0: (10, 19), 1: (10, 19), 2: (10, 19), 3: (10, 19), 4: (10, 19), 5: (11, 17), 6: None}
-
-        def next_work_day(start=now, days=1):
-            date = start
-            added = 0
-            while added < days:
-                date += timedelta(days=1)
-                if work_hours.get(date.weekday()):
-                    added += 1
-            return date
-
-        if priority == 0:
-            schedule = work_hours.get(weekday)
-            if not schedule:
-                day = next_work_day()
-                return day.replace(hour=work_hours[day.weekday()][0] + 3, minute=0)
-            eta = now + timedelta(hours=3)
-            if eta.hour >= schedule[1]:
-                day = next_work_day()
-                return day.replace(hour=work_hours[day.weekday()][0] + 3, minute=0)
-            elif eta.hour < schedule[0]:
-                return now.replace(hour=schedule[0] + 3, minute=0)
-            return eta.replace(second=0, microsecond=0)
-
-        elif priority == 1:
-            if work_hours.get(weekday) and hour < work_hours[weekday][1]:
-                day = next_work_day()
-            else:
-                day = next_work_day(days=2)
-            return day.replace(hour=18, minute=0)
-
-        return next_work_day(days=2).replace(hour=10, minute=0)

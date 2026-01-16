@@ -1,41 +1,4 @@
-import requests
-import time
-
-LOGIN = "rakitinmv"
-PASSWORD = "Pfdnhfcnfytnkexit321"
-BASE_URL = "https://whls.euroauto.ru/api"
-
-class EuroAutoAPI:
-    def __init__(self, login, password):
-        self.login = login
-        self.password = password
-        self.token = None
-        self.expires = 0
-
-    def _auth(self):
-        url = f"{BASE_URL}/auth"
-        payload = {"login": self.login, "password": self.password}
-        headers = {
-            "Accept": "application/json",
-            "Content-Type": "application/x-www-form-urlencoded"
-        }
-        response = requests.post(url, data=payload, headers=headers)
-        response.raise_for_status()
-        data = response.json()
-        self.token = data["data"]["token"]
-        self.expires = data["data"]["expires"]
-
-    def _headers(self):
-        if not self.token or time.time() > self.expires - 60:
-            print("🔐 Авторизация...")
-            self._auth()
-        return {"Authorization": f"Bearer {self.token}"}
-
-    def get_all_stores(self):
-        url = f"{BASE_URL}/stores"
-        response = requests.get(url, headers=self._headers())
-        response.raise_for_status()
-        return response.json().get('data', {}).get("stores", [])
+from core.config import EA_LOGIN, EA_PASSWORD
 
 # 🆔 1-100-0 | 📛 Доставка с ЦС
 # ------------------------------------------------------------
@@ -47,7 +10,11 @@ class EuroAutoAPI:
 # ------------------------------------------------------------
 
 def get_store_ids():
-    api = EuroAutoAPI(LOGIN, PASSWORD)
+    """Получает список ID складов для приоритетных локаций."""
+    # Ленивый импорт для избежания циклической зависимости
+    from ea.euroauto import EuroAutoAPI
+    
+    api = EuroAutoAPI(EA_LOGIN, EA_PASSWORD)
     stores = api.get_all_stores()
 
     store_ids = []
