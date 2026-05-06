@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import requests
 from dotenv import load_dotenv
@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 API_URL = "https://api.vk.com/method"
 DEFAULT_API_VERSION = "5.199"
-VK_TOKEN="vk1.a.cBmiyMKw5RcibIe8stCDS8tysJ5viZ-SXkg7pZcFO2tnsBuokauo8rfzjKj0OCBbSsXbnpT0uSSj-8N6d1QLN4si-vu1fEoNqQm0bZpIRjUv_0Ecb1sWggPkAez3tbVun25ZBzADco_DvVMbRje6qlyR-CZn2uCIlhVygGYX6As7XHbgw3WnqEz5v6dw__Mlc1UlgQ8tYPTBz3kfYrMGig"
+T = TypeVar("T")
 
 
 
@@ -104,7 +104,7 @@ def post_date(post: dict[str, Any]) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
-def chunked[T](items: list[T], size: int) -> list[list[T]]:
+def chunked(items: list[T], size: int) -> list[list[T]]:
     return [items[i : i + size] for i in range(0, len(items), size)]
 
 
@@ -236,10 +236,9 @@ def main() -> None:
     load_dotenv(Path(__file__).with_name(".env"))
     args = parse_args()
 
-    # token = (os.getenv("VK_TOKEN") or "").strip()
-    token = VK_TOKEN
+    token = (os.getenv("VK_TOKEN") or "").strip()
     if not token:
-        raise RuntimeError("VK_TOKEN is not set in vk/.env")
+        raise RuntimeError("VK_TOKEN is not set in .env")
 
     owner_ids = [] if args.feed_only else read_owner_ids(Path(args.authors_file))
     if not args.feed_only and not owner_ids:
