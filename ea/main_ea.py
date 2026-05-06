@@ -29,7 +29,7 @@ def prepare(input_code):
 
 
 def data_for_rossko(input_code, chosen):
-    return f"{input_code} {chosen["manufacturer"]["name"]}"
+    return f"{input_code} {chosen['manufacturer']['name']}"
 
 
 def main(input_code, chosen):
