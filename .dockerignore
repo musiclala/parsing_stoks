@@ -52,6 +52,7 @@ data/
 # Scripts
 scripts/
 *.sh
+!docker-entrypoint.sh
 
 # Test files
 test_*.py
