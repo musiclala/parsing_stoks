@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 API_URL = "https://api.vk.com/method"
 DEFAULT_API_VERSION = "5.199"
-T = TypeVar("T")
+VK_TOKEN="vk1.a.cBmiyMKw5RcibIe8stCDS8tysJ5viZ-SXkg7pZcFO2tnsBuokauo8rfzjKj0OCBbSsXbnpT0uSSj-8N6d1QLN4si-vu1fEoNqQm0bZpIRjUv_0Ecb1sWggPkAez3tbVun25ZBzADco_DvVMbRje6qlyR-CZn2uCIlhVygGYX6As7XHbgw3WnqEz5v6dw__Mlc1UlgQ8tYPTBz3kfYrMGig"
 
 
 
@@ -221,8 +221,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--skip-join", action="store_true", help="do not call groups.join, only collect newsfeed")
     p.add_argument("--feed-only", action="store_true", help="read account newsfeed without authors.txt/source_ids filtering")
     p.add_argument("--join-limit", type=int, default=0, help="max groups to join; 0 = all from file")
-    p.add_argument("--join-sleep-min", type=float, default=35.0)
-    p.add_argument("--join-sleep-max", type=float, default=45.0)
+    p.add_argument("--join-sleep-min", type=float, default=30.0)
+    p.add_argument("--join-sleep-max", type=float, default=60.0)
     p.add_argument("--rps", type=float, default=0.5)
     p.add_argument("--timeout-sec", type=int, default=30)
     p.add_argument("--source-chunk-size", type=int, default=100)
