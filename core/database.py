@@ -1,22 +1,19 @@
-"""
-Модуль для работы с базой данных SQLite.
-"""
+"""Работа с SQLite."""
 
-import sqlite3
-import json
-from typing import Dict, List, Any, Optional
-from datetime import datetime
-from contextlib import contextmanager
 import os
+import random
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime
 
-# Путь к базе данных в папке data
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, 'data', 'orders.db')
+DB_PATH = os.path.join(BASE_DIR, "data", "orders.db")
 
 
 @contextmanager
 def get_db_connection():
-    """Контекстный менеджер для работы с БД"""
+    """Открывает соединение с БД и закрывает его после использования."""
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     try:
@@ -30,12 +27,11 @@ def get_db_connection():
 
 
 def init_database():
-    """Инициализация базы данных - создание таблиц"""
+    """Создает таблицы и индексы, если их еще нет."""
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        
-        # Таблица корзин
-        cursor.execute('''
+
+        cursor.execute("""
             CREATE TABLE IF NOT EXISTS carts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
@@ -45,10 +41,9 @@ def init_database():
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(user_id, item_data)
             )
-        ''')
-        
-        # Таблица заказов
-        cursor.execute('''
+        """)
+
+        cursor.execute("""
             CREATE TABLE IF NOT EXISTS orders (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
@@ -67,31 +62,29 @@ def init_database():
                 manager_message_sent INTEGER DEFAULT 0,
                 manager_message_id INTEGER
             )
-        ''')
-        
-        # Добавляем новые поля к существующей таблице (миграция)
+        """)
+
+        # Поля могли отсутствовать в ранее созданной базе.
         try:
-            cursor.execute('ALTER TABLE orders ADD COLUMN manager_message_sent INTEGER DEFAULT 0')
+            cursor.execute("ALTER TABLE orders ADD COLUMN manager_message_sent INTEGER DEFAULT 0")
         except sqlite3.OperationalError:
-            pass  # Поле уже существует
-        
+            pass
+
         try:
-            cursor.execute('ALTER TABLE orders ADD COLUMN manager_message_id INTEGER')
+            cursor.execute("ALTER TABLE orders ADD COLUMN manager_message_id INTEGER")
         except sqlite3.OperationalError:
-            pass  # Поле уже существует
-        
-        # Индексы для быстрого поиска
-        cursor.execute('CREATE INDEX IF NOT EXISTS idx_carts_user_id ON carts(user_id)')
-        cursor.execute('CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id)')
-        cursor.execute('CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)')
-        cursor.execute('CREATE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number)')
-        
+            pass
+
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_carts_user_id ON carts(user_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number)")
+
         conn.commit()
 
 
 def generate_order_number() -> str:
-    """Генерирует уникальный номер заказа"""
-    timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
-    import random
+    """Генерирует уникальный номер заказа."""
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
     random_part = random.randint(1000, 9999)
     return f"ORD-{timestamp}-{random_part}"

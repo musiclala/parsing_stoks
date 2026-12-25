@@ -30,30 +30,13 @@ Thumbs.db
 .git/
 .gitignore
 
-# Docker
-Dockerfile
-docker-compose.yml
-.dockerignore
-
-# Documentation
-*.md
-!README.md
+# Secrets and local data
+.env
+.env.local
+*.db
+*.sqlite
+*.sqlite3
+data/
 
 # Logs
 *.log
-
-# Environment (но .env.example нужен в образе)
-# .env.example
-
-# Data (будет монтироваться как volume)
-data/
-*.db
-
-# Scripts
-scripts/
-*.sh
-!docker-entrypoint.sh
-
-# Test files
-test_*.py
-*_test.py

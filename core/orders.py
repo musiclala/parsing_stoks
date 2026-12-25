@@ -1,9 +1,6 @@
-"""
-Модуль для управления заказами.
-"""
+"""Управление заказами."""
 
 from typing import Dict, List, Any, Optional
-from datetime import datetime
 import json
 from core.database import get_db_connection, generate_order_number
 

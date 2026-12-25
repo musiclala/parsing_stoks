@@ -24,7 +24,7 @@ wheels/
 venv/
 env/
 ENV/
-.venv
+.venv/
 
 # IDE
 .vscode/
@@ -36,9 +36,15 @@ ENV/
 # Environment variables
 .env
 .env.local
+.env.*.local
 
 # Logs
 *.log
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
 
 # OS
 .DS_Store

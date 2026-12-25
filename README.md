@@ -1,253 +1,116 @@
-# Telegram Bot для подбора автозапчастей
+# Telegram-бот для подбора автозапчастей
 
-Telegram бот для поиска и заказа автозапчастей от различных поставщиков (EuroAuto, Rossko).
+Бот ищет предложения EuroAuto и Rossko по артикулу, показывает результаты в Telegram WebView и принимает заказы через корзину.
 
-## Быстрый старт с Docker
+## Возможности
 
-### 1. Клонируйте репозиторий
-```bash
-git clone <repository_url>
-cd parsing_stocks
-```
+- Поиск по артикулу у двух поставщиков
+- Выбор производителя, если артикул неоднозначный
+- Корзина и оформление заказа
+- Уведомления менеджерам и смена статусов заказа
+- WebView-каталог внутри Telegram
 
-### 2. Создайте файл `.env`
-```bash
-cp .env.example .env
-```
-
-Отредактируйте `.env` и заполните все необходимые переменные:
-- `TELEGRAM_BOT_TOKEN` - токен вашего Telegram бота
-- `MANAGER_CHAT_ID` - ID чата менеджеров
-- `WEBVIEW_DOMAIN` - HTTPS URL для WebView (получите через туннель)
-- Данные для EuroAuto и Rossko
-
-### 3. Запустите через Docker Compose
-```bash
-docker-compose up -d
-```
-
-### 4. Настройте HTTPS туннель для WebView
-
-Telegram требует HTTPS для WebView. После запуска контейнера настройте туннель:
-
-#### Вариант 1: Serveo (рекомендуется)
-```bash
-ssh -R 80:localhost:5005 serveo.net
-```
-
-Скопируйте HTTPS URL и обновите `WEBVIEW_DOMAIN` в `.env`, затем перезапустите:
-```bash
-docker-compose restart
-```
-
-#### Вариант 2: Cloudflare Tunnel
-```bash
-cloudflared tunnel --url http://localhost:5005
-```
-
-### 5. Просмотр логов
-```bash
-docker-compose logs -f
-```
-
-### Остановка
-```bash
-docker-compose down
-```
-
-### Обновление
-```bash
-docker-compose pull
-docker-compose up -d --build
-```
-
-## Локальный запуск (без Docker)
-
-### Структура проекта
+## Структура
 
 ```
 parsing_stocks/
-├── bot/                    # Модули Telegram бота
-│   ├── bot.py             # Основной файл бота
-│   ├── bot_orders.py      # Обработчики заказов
-│   ├── webview_server.py  # Flask сервер для WebView
-│   └── __init__.py
-├── core/                   # Основные модули
-│   ├── cart.py            # Управление корзиной
-│   ├── orders.py          # Управление заказами
-│   ├── database.py        # Работа с БД SQLite
-│   ├── config.py          # Конфигурация
-│   ├── message_manager.py # Управление сообщениями
-│   └── __init__.py
-├── ea/                     # Модули для EuroAuto
-├── rossko/                 # Модули для Rossko
-├── utils/                  # Утилиты
-├── scripts/                # Скрипты запуска
-│   ├── start_serveo.sh    # Скрипт для запуска Serveo туннеля
-│   └── get_chat_id.py     # Скрипт для получения chat_id
-├── data/                   # Данные (БД)
-│   └── orders.db          # База данных SQLite (создается автоматически)
-├── main.py                 # Точка входа
-└── requirements.txt        # Зависимости
+├── bot/                 # Telegram-бот и WebView-сервер
+├── core/                # Конфигурация, БД, корзина, заказы
+├── ea/                  # Клиент EuroAuto
+├── rossko/              # Клиент Rossko
+├── utils/               # Расчет и форматирование сроков доставки
+├── scripts/             # Вспомогательные скрипты
+├── data/                # Каталог для SQLite
+├── main.py              # Точка входа
+├── requirements.txt
+├── Dockerfile
+└── docker-compose.yml
 ```
 
-### Шаг 1: Установка зависимостей
+## Требования
 
-Убедитесь, что у вас установлен Python 3.11 или выше:
+- Python 3.11+
+- Учетные данные EuroAuto и Rossko
+- Токен Telegram-бота
+- HTTPS-адрес для WebView
+
+## Настройка
+
+1. Склонируйте репозиторий и перейдите в каталог проекта.
+
+2. Создайте виртуальное окружение и установите зависимости:
 
 ```bash
-python3 --version
-```
-
-Установите зависимости:
-
-```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Или используйте виртуальное окружение (рекомендуется):
-
-```bash
-python3 -m venv venv
-source venv/bin/activate  # На macOS/Linux
-# или
-venv\Scripts\activate  # На Windows
-
-pip install -r requirements.txt
-```
-
-### Шаг 2: Настройка переменных окружения
-
-Создайте файл `.env` в корне проекта:
+3. Создайте файл `.env` на основе примера:
 
 ```bash
 cp .env.example .env
 ```
 
-Отредактируйте `.env` и заполните все необходимые переменные:
+Заполните переменные:
 
-```env
-TELEGRAM_BOT_TOKEN=your_bot_token_here
-WEBVIEW_DOMAIN=https://your-tunnel-url.com  # Пока можно оставить пустым, заполните после запуска туннеля
-WEBVIEW_PORT=5005
-MANAGER_CHAT_ID=your_manager_chat_id_here
-EA_LOGIN=your_euroauto_login
-EA_PASSWORD=your_euroauto_password
-ROSSKO_KEY1=your_rossko_key1
-ROSSKO_KEY2=your_rossko_key2
-```
+| Переменная | Назначение |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | Токен бота |
+| `MANAGER_CHAT_ID` | ID чата менеджеров |
+| `WEBVIEW_DOMAIN` | HTTPS URL WebView |
+| `WEBVIEW_PORT` | Порт Flask-сервера, по умолчанию `5005` |
+| `EA_LOGIN` | Логин EuroAuto |
+| `EA_PASSWORD` | Пароль EuroAuto |
+| `ROSSKO_KEY1` | Ключ Rossko |
+| `ROSSKO_KEY2` | Ключ Rossko |
+| `ROSSKO_DELIVERY_ID` | Идентификатор доставки Rossko |
+| `ROSSKO_ADDRESS_ID` | Идентификатор адреса доставки Rossko |
+| `PAYMENT_DETAILS` | Текст с реквизитами оплаты |
 
-**Как получить MANAGER_CHAT_ID:**
-1. Добавьте бота в группу менеджеров
-2. Отправьте команду `/chat_id` в группе
-3. Бот ответит с ID группы
+`MANAGER_CHAT_ID` можно получить командой `/chat_id` в нужной группе или скриптом:
 
-Или используйте скрипт:
 ```bash
 python scripts/get_chat_id.py
 ```
 
-### Шаг 3: Инициализация базы данных
+## Запуск
 
-База данных создается автоматически при первом запуске бота. Если нужно создать вручную:
-
-```bash
-python -c "from core.database import init_database; init_database()"
-```
-
-### Шаг 4: Запуск бота
-
-Запустите бота командой:
-
-```bash
-python main.py --bot
-```
-
-Вы увидите сообщения о запуске веб-сервера. Бот будет работать на порту `5005` (или другом, если `5005` занят).
-
-**Важно:** Оставьте этот процесс запущенным в одном терминале.
-
-### Шаг 5: Настройка HTTPS туннеля для WebView
-
-Telegram требует HTTPS для WebView. Откройте **новый терминал** и запустите один из вариантов:
-
-#### Вариант 1: Serveo (рекомендуется - не требует пароля)
-
-```bash
-# Сделайте скрипт исполняемым (только первый раз)
-chmod +x scripts/start_serveo.sh
-
-# Запустите туннель
-./scripts/start_serveo.sh 5005
-```
-
-Или напрямую через SSH:
-
-```bash
-ssh -R 80:localhost:5005 serveo.net
-```
-
-После запуска вы увидите сообщение вида:
-```
-Forwarding HTTPS traffic from https://xxxx.serveo.net -> http://localhost:5005
-```
-
-**Скопируйте HTTPS URL** (например, `https://xxxx.serveo.net`) и обновите `.env`:
-```env
-WEBVIEW_DOMAIN=https://xxxx.serveo.net
-```
-
-Затем **перезапустите бота** (остановите `Ctrl+C` и запустите снова `python main.py --bot`).
-
-#### Вариант 2: Cloudflare Tunnel
-
-```bash
-# Установите cloudflared (macOS)
-brew install cloudflare/cloudflare/cloudflared
-
-# Запустите туннель
-cloudflared tunnel --url http://127.0.0.1:5005
-```
-
-Скопируйте HTTPS URL и обновите `.env`, затем перезапустите бота.
-
-### Шаг 6: Проверка работы
-
-1. Найдите вашего бота в Telegram
-2. Отправьте команду `/start`
-3. Попробуйте выполнить поиск по артикулу
-
-Если все настроено правильно, бот должен отвечать и открывать WebView с результатами поиска.
-
-### Остановка
-
-- Остановите бота: `Ctrl+C` в терминале с ботом
-- Остановите туннель: `Ctrl+C` в терминале с туннелем
-
-### Режим консоли (для тестирования без бота)
-
-Для тестирования парсинга без Telegram бота:
+Консольный поиск без бота:
 
 ```bash
 python main.py
 ```
 
-Введите артикул в консоль, и вы получите JSON с результатами поиска.
-
-## Функционал
-
-- Поиск автозапчастей по артикулу
-- Корзина покупок с сохранением в БД
-- Оформление заказов
-- Управление заказами (для менеджеров)
-- WebView интерфейс для просмотра результатов и корзины
-
-## Получение chat_id
-
-Для получения chat_id группы менеджеров используйте:
+Telegram-бот:
 
 ```bash
-python scripts/get_chat_id.py
+python main.py --bot
 ```
 
-Или отправьте команду `/chat_id` боту в нужном чате.
+База данных создается автоматически в `data/orders.db`.
+
+## HTTPS для WebView
+
+Telegram открывает WebView только по HTTPS. После запуска бота поднимите туннель и запишите полученный URL в `WEBVIEW_DOMAIN`, затем перезапустите бота.
+
+Serveo:
+
+```bash
+./scripts/start_serveo.sh 5005
+```
+
+Cloudflare Tunnel:
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:5005
+```
+
+## Docker
+
+```bash
+cp .env.example .env
+docker-compose up -d
+```
+
+Подробности в [DOCKER.md](DOCKER.md).

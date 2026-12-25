@@ -1,32 +1,47 @@
-"""
-Конфигурация проекта.
-Секретные данные должны быть в переменных окружения или в .env файле.
-"""
+"""Конфигурация приложения. Секреты читаются только из переменных окружения."""
+
 import os
 from typing import Optional
+
 from dotenv import load_dotenv
 
-# Загружаем переменные окружения из .env файла
 load_dotenv()
 
-# EuroAuto credentials
-EA_LOGIN: Optional[str] = os.getenv("EA_LOGIN", "rakitinmv")
-EA_PASSWORD: Optional[str] = os.getenv("EA_PASSWORD", "Pfdnhfcnfytnkexit321")
 
-# Rossko API keys
-ROSSKO_KEY1: Optional[str] = os.getenv("ROSSKO_KEY1", "c72c577e3223de433cc8fe0efd82ea5b")
-ROSSKO_KEY2: Optional[str] = os.getenv("ROSSKO_KEY2", "bbb1d8e26a988901467f2ddb56decfb2")
-ROSSKO_DELIVERY_ID: str = os.getenv("ROSSKO_DELIVERY_ID", "000000002")
-ROSSKO_ADDRESS_ID: int = int(os.getenv("ROSSKO_ADDRESS_ID", "290678"))
+def _env(name: str, default: Optional[str] = None) -> Optional[str]:
+    value = os.getenv(name, default)
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
 
-# EuroAuto API settings
+
+def _env_int(name: str, default: Optional[int] = None) -> Optional[int]:
+    value = _env(name)
+    if value is None:
+        return default
+    return int(value)
+
+
+# EuroAuto
+EA_LOGIN: Optional[str] = _env("EA_LOGIN")
+EA_PASSWORD: Optional[str] = _env("EA_PASSWORD")
 EA_BASE_URL: str = "https://whls.euroauto.ru/api"
 
-# Rossko API settings
+# Rossko
+ROSSKO_KEY1: Optional[str] = _env("ROSSKO_KEY1")
+ROSSKO_KEY2: Optional[str] = _env("ROSSKO_KEY2")
+ROSSKO_DELIVERY_ID: str = _env("ROSSKO_DELIVERY_ID") or "000000002"
+ROSSKO_ADDRESS_ID: Optional[int] = _env_int("ROSSKO_ADDRESS_ID")
 ROSSKO_WSDL_URL: str = "http://api.rossko.ru/service/v2.1/GetSearch"
 
-# Telegram Bot settings
-TELEGRAM_BOT_TOKEN: Optional[str] = os.getenv("TELEGRAM_BOT_TOKEN", "8355121375:AAE0BoxBWbs4p1ag3eBtJNUofOPF9hgY-cU")
-WEBVIEW_DOMAIN: str = os.getenv("WEBVIEW_DOMAIN", "https://parts.auto-lounge.ru")
-WEBVIEW_PORT: int = int(os.getenv("WEBVIEW_PORT", "5005"))
-MANAGER_CHAT_ID: Optional[int] = int(os.getenv("MANAGER_CHAT_ID", "-5204987399"))
+# Telegram
+TELEGRAM_BOT_TOKEN: Optional[str] = _env("TELEGRAM_BOT_TOKEN")
+WEBVIEW_DOMAIN: str = _env("WEBVIEW_DOMAIN") or ""
+WEBVIEW_PORT: int = _env_int("WEBVIEW_PORT", 5005) or 5005
+MANAGER_CHAT_ID: Optional[int] = _env_int("MANAGER_CHAT_ID")
+
+# Реквизиты, которые бот отправляет клиенту после подтверждения заказа
+PAYMENT_DETAILS: str = _env("PAYMENT_DETAILS") or (
+    "Реквизиты для оплаты уточните у менеджера."
+)

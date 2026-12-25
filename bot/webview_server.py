@@ -1,41 +1,36 @@
-"""
-Веб-сервер для WebView интерфейса Telegram бота.
-"""
+"""Веб-сервер для WebView-интерфейса Telegram-бота."""
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from core.cart import cart_manager
 from core.orders import order_manager
-from core.database import init_database
 import logging
 import json
+from datetime import datetime
 
 app = Flask(__name__)
-CORS(app)  # Разрешаем CORS для Telegram WebView
+CORS(app)
 
-# cart_manager импортирован из cart.py как глобальный экземпляр
 logger = logging.getLogger(__name__)
 
 
 @app.route('/')
 def index():
-    """Главная страница для проверки работы сервера"""
-    from datetime import datetime
-    return """
+    """Проверка, что сервер запущен."""
+    return f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="UTF-8">
         <title>WebView Server Status</title>
         <style>
-            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }
-            .success { color: green; font-size: 24px; }
+            body {{ font-family: Arial, sans-serif; text-align: center; padding: 50px; }}
+            .success {{ color: green; font-size: 24px; }}
         </style>
     </head>
     <body>
-        <h1 class="success">✅ WebView сервер работает!</h1>
-        <p>Порт: 5005</p>
-        <p>Время: """ + str(__import__('datetime').datetime.now()) + """</p>
+        <h1 class="success">WebView сервер работает</h1>
+        <p>Время: {datetime.now()}</p>
     </body>
     </html>
     """, 200
@@ -163,9 +158,9 @@ def create_order():
     try:
         # Сохраняем информацию о заказе для отправки менеджерам
         # Бот будет проверять новые заказы и отправлять их менеджерам
-        print(f"📦 Создан заказ {order['order_number']} для user_id {user_id}")
-        print(f"   Сумма: {order['total_price']:.2f} ₽")
-        print(f"   Товаров: {len(order['items'])}")
+        print(f"Создан заказ {order['order_number']} для user_id {user_id}")
+        print(f"Сумма: {order['total_price']:.2f} руб.")
+        print(f"Товаров: {len(order['items'])}")
         
         # Отправляем сообщение клиенту о создании заказа
         try:
@@ -174,13 +169,13 @@ def create_order():
             from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
             
             keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")]
+                [InlineKeyboardButton(text="Главное меню", callback_data="main_menu")]
             ])
             
-            message_text = f"✅ Заказ оформлен!\n\n"
-            message_text += f"📋 Номер заказа: {order['order_number']}\n"
-            message_text += f"💰 Сумма: {order['total_price']:.2f} ₽\n"
-            message_text += f"📦 Товаров: {len(order['items'])}\n\n"
+            message_text = "Заказ оформлен.\n\n"
+            message_text += f"Номер заказа: {order['order_number']}\n"
+            message_text += f"Сумма: {order['total_price']:.2f} руб.\n"
+            message_text += f"Товаров: {len(order['items'])}\n\n"
             message_text += f"Ожидайте подтверждения от менеджера."
             
             # Используем правильный способ запуска асинхронного кода из Flask
@@ -194,7 +189,7 @@ def create_order():
                     sent_message = await bot.send_message(user_id, message_text, reply_markup=keyboard)
                     message_manager.add_message(user_id, sent_message.message_id)
                 except Exception as e:
-                    print(f"⚠️ Ошибка при отправке сообщения: {e}")
+                    print(f"Ошибка при отправке сообщения: {e}")
             
             def send_message_async():
                 """Функция для запуска в отдельном потоке"""
@@ -203,15 +198,15 @@ def create_order():
                     # Используем asyncio.run() для правильной работы с таймаутами
                     asyncio.run(send_message_coro())
                 except Exception as e:
-                    print(f"⚠️ Ошибка в async потоке: {e}")
+                    print(f"Ошибка в async потоке: {e}")
             
             # Запускаем в отдельном потоке
             thread = threading.Thread(target=send_message_async, daemon=True)
             thread.start()
         except Exception as e:
-            print(f"⚠️ Ошибка при отправке сообщения клиенту: {e}")
+            print(f"Ошибка при отправке сообщения клиенту: {e}")
     except Exception as e:
-        print(f"⚠️ Ошибка при обработке заказа: {e}")
+        print(f"Ошибка при обработке заказа: {e}")
     
     return jsonify({
         'success': True,
@@ -231,16 +226,10 @@ def get_search_results():
         return jsonify({'success': False, 'error': 'Не указан user_id'}), 400
     
     # Логируем для отладки
-    print(f"🔍 Запрос результатов для user_id: {user_id}")
-    
     results = cart_manager.get_search_results(user_id)
     if not results:
-        # Проверяем, какие user_id есть в сохраненных результатах
-        print(f"⚠️  Результаты не найдены для user_id: {user_id}")
-        print(f"📋 Доступные user_id в кэше: {list(cart_manager._search_results.keys()) if hasattr(cart_manager, '_search_results') else 'N/A'}")
+        logger.info("Результаты поиска не найдены для user_id=%s", user_id)
         return jsonify({'success': False, 'error': 'Результаты поиска не найдены'}), 404
-    
-    print(f"✅ Результаты найдены для user_id: {user_id}")
     return jsonify({'success': True, 'results': results})
 
 
@@ -375,20 +364,20 @@ WEBVIEW_HTML = """
 </head>
 <body>
     <div class="container">
-        <h1 style="margin-bottom: 20px; color: #333;">🔍 Каталог запчастей</h1>
+        <h1 style="margin-bottom: 20px; color: #333;">Каталог запчастей</h1>
         
         <div id="requested-section" class="section">
-            <div class="section-title">📌 Запрошенный артикул</div>
+            <div class="section-title">Запрошенный артикул</div>
             <div id="requested-content"></div>
         </div>
         
         <div id="in-stock-section" class="section">
-            <div class="section-title">✅ В наличии</div>
+            <div class="section-title">В наличии</div>
             <div id="in-stock-content"></div>
         </div>
         
         <div id="awaiting-section" class="section">
-            <div class="section-title">⏳ Под заказ</div>
+            <div class="section-title">Под заказ</div>
             <div id="awaiting-content"></div>
         </div>
     </div>
@@ -427,7 +416,7 @@ WEBVIEW_HTML = """
             if (!userId) {
                 document.body.innerHTML = `
                     <div style="padding: 20px; text-align: center;">
-                        <h2 style="color: #f44336;">❌ Ошибка</h2>
+                        <h2 style="color: #f44336;">Ошибка</h2>
                         <p>Не удалось определить пользователя.</p>
                         <p style="color: #666; font-size: 14px; margin-top: 20px;">
                             Пожалуйста, закройте WebView и попробуйте снова.
@@ -444,22 +433,22 @@ WEBVIEW_HTML = """
             }
             
             // Иначе загружаем с сервера
-            console.log('🔍 Загрузка результатов для user_id:', userId);
+            console.log('Загрузка результатов для user_id:', userId);
             fetch(`/api/get_search_results?user_id=${userId}`)
                 .then(response => {
-                    console.log('📡 Ответ сервера:', response.status);
+                    console.log('Ответ сервера:', response.status);
                     return response.json();
                 })
                 .then(data => {
-                    console.log('📦 Данные от сервера:', data);
+                    console.log('Данные от сервера:', data);
                     if (data.success && data.results) {
                         results = data.results;
                         renderAll();
                     } else {
-                        console.error('❌ Ошибка:', data.error || 'Неизвестная ошибка');
+                        console.error('Ошибка:', data.error || 'Неизвестная ошибка');
                         document.body.innerHTML = `
                             <div style="padding: 20px; text-align: center;">
-                                <h2 style="color: #f44336;">❌ Ошибка</h2>
+                                <h2 style="color: #f44336;">Ошибка</h2>
                                 <p>Результаты поиска не найдены.</p>
                                 <p style="color: #666; font-size: 14px; margin-top: 20px;">
                                     Пожалуйста, выполните поиск заново в боте.
@@ -473,10 +462,10 @@ WEBVIEW_HTML = """
                     }
                 })
                 .catch(error => {
-                    console.error('❌ Ошибка при загрузке результатов:', error);
+                    console.error('Ошибка при загрузке результатов:', error);
                     document.body.innerHTML = `
                         <div style="padding: 20px; text-align: center;">
-                            <h2 style="color: #f44336;">❌ Ошибка</h2>
+                            <h2 style="color: #f44336;">Ошибка</h2>
                             <p>Не удалось загрузить результаты поиска.</p>
                             <p style="color: #999; font-size: 12px; margin-top: 10px;">
                                 ${error.message}
@@ -775,7 +764,7 @@ CART_HTML = """
 </head>
 <body>
     <div class="container">
-        <h1 style="margin-bottom: 20px;">🛒 Корзина</h1>
+        <h1 style="margin-bottom: 20px;">Корзина</h1>
         <div id="cart-items"></div>
         <div id="cart-total" class="total"></div>
     </div>
@@ -813,7 +802,7 @@ CART_HTML = """
         if (!userId) {
             document.body.innerHTML = `
                 <div style="padding: 20px; text-align: center;">
-                    <h2 style="color: #f44336;">❌ Ошибка</h2>
+                    <h2 style="color: #f44336;">Ошибка</h2>
                     <p>Не удалось определить пользователя.</p>
                     <p style="color: #666; font-size: 14px; margin-top: 20px;">
                         Пожалуйста, закройте WebView и попробуйте снова.
@@ -944,7 +933,7 @@ CART_HTML = """
                 const data = await response.json();
                 
                 if (data.success) {
-                    alert(`✅ Заказ оформлен!\n\nНомер заказа: ${data.order.order_number}\nСумма: ${data.order.total_price} ₽\n\nОжидайте подтверждения от менеджера.`);
+                    alert(`Заказ оформлен.\n\nНомер заказа: ${data.order.order_number}\nСумма: ${data.order.total_price} руб.\n\nОжидайте подтверждения от менеджера.`);
                     // Закрываем WebView и обновляем корзину
                     if (window.Telegram && window.Telegram.WebApp) {
                         window.Telegram.WebApp.close();
@@ -952,13 +941,13 @@ CART_HTML = """
                         location.reload();
                     }
                 } else {
-                    alert(`❌ Ошибка: ${data.error || 'Не удалось оформить заказ'}`);
+                    alert(`Ошибка: ${data.error || 'Не удалось оформить заказ'}`);
                     btn.disabled = false;
                     btn.textContent = 'Оформить заказ';
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert('❌ Ошибка при оформлении заказа');
+                alert('Ошибка при оформлении заказа');
                 btn.disabled = false;
                 btn.textContent = 'Оформить заказ';
             }

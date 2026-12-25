@@ -1,9 +1,6 @@
-"""
-Модуль для управления корзиной покупок с использованием БД SQLite.
-"""
+"""Корзина покупок с хранением в SQLite."""
 
-from typing import Dict, List, Any, Optional
-from datetime import datetime
+from typing import Dict, Any, Optional
 import json
 from core.database import get_db_connection, init_database
 
